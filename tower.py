@@ -1,11 +1,12 @@
-"""Burj Khalifa build: one scene, two looks. LOOK=clay (Blender window) or LOOK=real (finished window). 1 unit = 10 m, simplified shape."""
+"""A record-breaking tower: one scene, two looks. LOOK=clay (grey Blender look) or LOOK=real (finished look). 1 unit = 10 m, simplified shape."""
 import os
 from kit import *
 LOOK=os.environ.get('LOOK','real');CLAY=LOOK=='clay'
 s=reset(6 if CLAY else 16);s.cycles.use_light_tree=False;s.cycles.max_bounces=3 if CLAY else 5;s.cycles.transmission_bounces=4
-DUR=[2.7,5.6,3.7,4.4,4.4,4.5,3.7,3.4,3.8,4.1,5.2];ST=[0]
+DUR=[66/24,138/24,106/24,122/24,131/24,150/24,113/24,117/24,148/24,72/24,75/24,122/24,149/24]  # seconds of each shot
+ST=[0]
 for d in DUR:ST.append(ST[-1]+d)
-TOTAL=round(ST[-1]*FPS);FULL=(0,10)
+TOTAL=round(ST[-1]*FPS);FULL=(0,12)
 R=np.random.default_rng(7);random.seed(7)
 # ---------- node helpers
 class N:
@@ -39,10 +40,10 @@ class N:
     def out(q,sh,haze=True):
         o=q.n('OutputMaterial')
         if haze:
-            d=q.n('CameraData').outputs['View Distance'];f=q.math('SUBTRACT',1,q.math('EXPONENT',q.math('MULTIPLY',d,HZ.outputs[0] if 0 else -.0018)))
+            d=q.n('CameraData').outputs['View Distance'];f=q.math('SUBTRACT',1,q.math('EXPONENT',q.math('MULTIPLY',d,HZ.outputs[0] if 0 else -.0007)))
             e=q.n('Emission');HAZE.append(e);x=q.n('MixShader');q.l(f,x.inputs[0]);q.l(sh,x.inputs[1]);q.l(e.outputs[0],x.inputs[2]);sh=x.outputs[0]
         q.l(sh,o.inputs[0]);return q.m
-HAZE=[];NIGHT=[]
+HAZE=[];NIGHT=[];LAB=[];HZN={'day':[1.065,1.199,1.253],'gold':[1.024,0.784,0.617],'dusk':[0.869,0.354,0.208],'night':[0.05,0.053,0.101]}  # sky colour at the horizon
 def uv(q):x=q.n('SeparateXYZ');q.l(q.n('UVMap').outputs[0],x.inputs[0]);return x.outputs[0],x.outputs[1]
 def lit(q,u,v,cu,cv,thr):  # random lit windows, strength set per shot
     c=q.n('CombineXYZ');q.l(q.math('FLOOR',q.math('DIVIDE',u,cu)),c.inputs[0]);q.l(q.math('FLOOR',q.math('DIVIDE',v,cv)),c.inputs[1])
@@ -70,11 +71,11 @@ def plain(name,col,rough=.6,metal=0,bump=None,haze=True,col2=None,scale=1,trans=
     if bump:
         nz=q.n('TexNoise');nz.inputs['Scale'].default_value=bump[0];nz.inputs['Detail'].default_value=4;q.l(q.n('TexCoord').outputs['Object'],nz.inputs['Vector']);bp=q.n('Bump');bp.inputs['Strength'].default_value=bump[1];bp.inputs['Distance'].default_value=.08;q.l(nz.outputs[0],bp.inputs['Height']);q.l(bp.outputs[0],q.t.nodes['Principled BSDF'].inputs['Normal'])
     return q.out(b,haze)
-SAND=plain('sand',(.62,.42,.24),.95,col2=(.40,.26,.14),scale=1.6,bump=(5,.5));LAND=plain('land',(.44,.36,.26),.9,col2=(.30,.27,.20),scale=.4)
+SAND=plain('sand',(.62,.42,.24),.95,col2=(.40,.26,.14),scale=1.6,bump=(5,.5));LAND=plain('land',(.50,.30,.155),.92,col2=(.37,.21,.105),scale=.16,bump=(1.1,.35))
 CONC=plain('conc',(.56,.54,.51),.8,col2=(.42,.41,.39),scale=3,bump=(14,.15));WET=plain('wet',(.42,.41,.39),.35,col2=(.33,.32,.31),scale=2.5,bump=(6,.5))
 LEAF=plain('leaf',(.09,.17,.05),.8,col2=(.05,.10,.03),scale=3);HELM=plain('helm',(1,.62,.03),.4);VEST=plain('vest',(.95,.25,.03),.6);CAR=plain('car',(.8,.8,.82),.25,.3);LAMP=plain('lamp',(1,.75,.42),.5,emit=6);BAND=plain('band',(.70,.72,.74),.32,.7);FRAME=plain('frame',(.60,.57,.52),.85,col2=(.47,.45,.42),scale=2);DARK=plain('dark',(.11,.10,.09),.9);PAVE=plain('pave',(.52,.48,.42),.85,col2=(.42,.39,.34),scale=2)
-STEEL=plain('steel',(.86,.87,.9),.35,.35);REBAR=plain('rebar',(.45,.20,.09),.6,.6);ORANGE=plain('orange',(.95,.33,.03),.45);WATER=plain('water',(.02,.13,.17),.05,.2,bump=(4,.12))
-ICE=plain('ice',(.86,.96,1),.06,trans=.9,haze=False,emit=.05);WIND=plain('wind',(.35,.85,1),.5,haze=False,emit=3);PULSE=plain('pulse',(1,.45,.1),.5,haze=False,emit=9);BOK=plain('bok',(1,.62,.28),.5,haze=False,emit=14)
+STEEL=plain('steel',(.86,.87,.9),.35,.35);REBAR=plain('rebar',(.45,.20,.09),.6,.6);ORANGE=plain('orange',(.95,.33,.03),.45);WATER=plain('water',(.015,.10,.14),.04,.3,bump=(2.2,.06))
+ICE=plain('ice',(.86,.96,1),.06,trans=.9,haze=False,emit=.05);WINDR=plain('windr',(1,.16,.06),.5,haze=False,emit=1.7);HOLE=plain('hole',(.10,.055,.03),1);WIND=plain('wind',(.10,.62,1),.5,haze=False,emit=1.9);PULSE=plain('pulse',(1,.45,.1),.5,haze=False,emit=9);BOK=plain('bok',(1,.62,.28),.5,haze=False,emit=14)
 # clay look for the Blender window: grey solid, thin mesh lines, active part in orange, floor grid
 q=N('clay');oi=q.n('ObjectInfo').outputs['Object Index'];wr=q.n('Wireframe',use_pixel_size=True);wr.inputs[0].default_value=.9
 act=q.math('COMPARE',oi,1,.1);grd=q.math('COMPARE',oi,2,.1);u,v=uv(q);tw=q.math('COMPARE',oi,3,.1);twa=q.math('COMPARE',oi,4,.1);isT=q.math('MAXIMUM',tw,twa)
@@ -102,7 +103,7 @@ MOOD=dict(day=([(1,.86,.66),(.62,.74,.86),(.22,.42,.72),(.08,.22,.5)],1,3.6,(1,.
  night=([(.05,.05,.09),(.05,.06,.13),(.012,.02,.055),(.004,.007,.025)],1,.5,(.5,.65,1),(48,0,40),3.2,(.06,.055,.09)),
  dusk=([(1,.40,.17),(.52,.22,.30),(.09,.11,.28),(.02,.035,.12)],1,1.6,(1,.55,.34),(78,0,-60),1.5,(.34,.17,.20)))
 #          sky elevation, sky strength, sun power, sun colour, sun azimuth, window light, haze colour, night
-SK=dict(day=(38,.13,3.6,(1,.90,.76),-50,0,(.62,.72,.82),0),gold=(13,.17,4.4,(1,.66,.36),-62,.15,(.84,.70,.60),.62),dusk=(3,.5,1.5,(1,.48,.26),-66,1.3,(.42,.22,.22),1),night=(3,.5,.45,(.5,.65,1),40,2.4,(.05,.05,.09),1))
+SK=dict(day=(38,.10,3.5,(1,.90,.76),-50,0,(.62,.72,.82),0),gold=(13,.17,4.4,(1,.66,.36),-62,.15,(.84,.70,.60),.62),dusk=(3,.5,1.5,(1,.48,.26),-66,1.3,(.42,.22,.22),1),night=(3,.5,1.1,(.5,.65,1),40,2.4,(.05,.05,.09),1))
 def mood(a,b=None,x=0):
     A=SK[a];B=SK[b or a];mx=lambda p,q:p+(q-p)*x;el=mx(A[0],B[0]);az=mx(A[4],B[4])
     SUN.rotation_euler=(math.radians(90-max(el,7)),0,math.radians(az))
@@ -112,7 +113,7 @@ def mood(a,b=None,x=0):
     for e,p,c,d in zip(RAMP.elements,(0,.12,.42,1),RA,RB_):e.position=p;e.color=(*mix(c,d,x),1)
     sun.energy=mx(A[2],B[2]);sun.color=mix(A[3],B[3],x)
     for n in NIGHT:n.node.outputs[0].default_value=mx(A[5],B[5])
-    for e in HAZE:e.inputs[0].default_value=(*mix(A[6],B[6],x),1)
+    for e in HAZE:e.inputs[0].default_value=(*mix(HZN.get(a,A[6]),HZN.get(b or a,B[6]),x),1)
 # ---------- tower shape
 def capsule(ang,Rt,wd,n=12):
     r=wd/2;p=[(0,-r),(Rt-r,-r)]+[(Rt-r+r*math.cos(a),r*math.sin(a)) for a in np.linspace(-math.pi/2,math.pi/2,n)[1:-1]]+[(Rt-r,r),(0,r)]
@@ -133,7 +134,7 @@ def solid(name,mods,z0,z1,m,idx=0,dz=0):
         n=len(P);Q=np.roll(P,-1,0);L=np.r_[0,np.cumsum(np.linalg.norm(Q-P,axis=1))]
         for i in range(n):
             p,r=P[i],Q[i];V+=[(*p,a+dz),(*r,a+dz),(*r,b+dz),(*p,b+dz)];U+=[(L[i],a),(L[i+1],a),(L[i+1],b),(L[i],b)];F.append(range(k,k+4));k+=4
-        V+=[(*p,b+dz) for p in P];U+=[(.02,.02)]*n;F.append(range(k,k+n));k+=n
+        V+=[(*p,b+dz+(len(F)%97)*.0006) for p in P];U+=[(.4,.4)]*n;F.append(range(k,k+n));k+=n
     ob=bpy.data.objects.get(name)
     if not ob:ob=bpy.data.objects.new(name,bpy.data.meshes.new(name));bpy.context.collection.objects.link(ob);ob.data.materials.append(m)
     me=ob.data;me.clear_geometry()
@@ -171,7 +172,7 @@ def cat(L):
     for v,f in L:V.append(v);F.append(f+k);k+=len(v)
     return (np.vstack(V),np.vstack(F)) if V else (np.zeros((0,3)),np.zeros((0,4),int))
 NF=181;SL=[];CO=[];BA=[]
-if not CLAY:
+if 1:
     for i in range(NF):
         z=i*.4;SL.append(cat([quads(P,z+.0,z+.11) for P,h in MOD if h>z]));c=[np.c_[C,np.full(len(C),z+.1),np.full(len(C),z+.4)] for C,h in COLS if h>z+.3];CO.append(prism(np.vstack(c),.11,.11));BA.append(cat([quads(inset(P,-.018),z,z+.075) for P,h in MOD if h>z+.05]))
     BA=[cat([*(BA[i:i+1])]) for i in range(NF)]
@@ -213,35 +214,40 @@ def boxes(name,B,m,idx=0):  # many boxes in one mesh: x,y,z0,w,d,h,rot
     V=np.stack(V,1).reshape(-1,3);U=np.stack(U,1).reshape(-1,2);ob=mesh(name,V,np.arange(len(V)).reshape(-1,4),m);me=ob.data
     me.polygons.foreach_set('use_smooth',np.zeros(len(me.polygons),bool));ul=me.uv_layers.new(name='UVMap') if not me.uv_layers else me.uv_layers[0];ul.data.foreach_set('uv',U.astype('f').ravel());ob.pass_index=idx;ob.hide_render=False;return ob
 # ---------- surroundings
-B=[];TR=[];nr=0
-def road_ok(x,y,m):return abs((x+59)%13-6.5)<6.5-m and abs((y+59)%13-6.5)<6.5-m
-while nr<560:
-    a=R.uniform(0,math.tau);d_=10.5+R.power(1.25)*112;x,y=d_*math.cos(a),d_*math.sin(a);w_,l_=R.uniform(1.3,2.7,2)
-    if not road_ok(x,y,.75+max(w_,l_)/2) or (x-9)**2/120+(y+13)**2/62<1 or any(abs(x-q_[0])<(w_+q_[3])/2+.25 and abs(y-q_[1])<(l_+q_[4])/2+.25 for q_ in B):
-        nr+=.02;continue
-    nr+=1;front=y<4 and -1.0<math.atan2(x,-y)<.45 and d_<75;h=R.uniform(.3,1.1) if front else (R.uniform(.8,3.2) if R.random()<.68 else R.uniform(5,19))
-    B.append((x,y,0,w_,l_,h,0));k_=min(w_,l_)
-    if h>4:B.append((x,y,0,w_+.5,l_+.5,.7,0));B.append((x,y,h,w_*.72,l_*.72,h*.12+.3,0));B.append((x,y,h*1.12+.3,.06,.06,1.2,0))
-    else:B.append((x+w_*.2,y,h,k_*.35,k_*.3,.16,0));B.append((x-w_*.22,y+l_*.2,h,k_*.2,k_*.2,.1,0))
-B=[(*b[:6],b[6]) for b in B]
-city=boxes('city',B,CITY)
-while len(TR)<900:
-    a=R.uniform(0,math.tau);d_=7+R.power(1.1)*60;x,y=d_*math.cos(a),d_*math.sin(a)
-    if R.random()<.6:x=round((x+59)/13)*13-59+R.choice([-.85,.85])
-    if (x-9)**2/98+(y+13)**2/44<1 or any(abs(x-q_[0])<q_[3]/2+.12 and abs(y-q_[1])<q_[4]/2+.12 for q_ in B) or abs((y+59+6.5)%13-6.5)<.7:continue
-    TR.append((x,y,R.uniform(.14,.30)))
+LK=(4,-31,24,20.5)  # lake centre and half sizes
+def lake_in(x,y,m=0):return ((x-LK[0])/(LK[2]+m))**2+((y-LK[1])/(LK[3]+m))**2<1
+TR=[];PM=[];ROADS=[(-25,.9),(33,.9)]
+while len(TR)<1100:   # gardens round the tower and the lake shore
+    a=R.uniform(0,math.tau);d_=9.4+R.exponential(5.5);x,y=d_*math.cos(a),d_*math.sin(a)
+    if lake_in(x,y,.5) or d_>34 or any(abs(x-q_[0])<1.0 for q_ in ROADS):continue
+    (PM if R.random()<.28 else TR).append((x,y,R.uniform(.12,.30)))
+for a in np.linspace(0,math.tau,130):
+    PM.append((LK[0]+(LK[2]+.9)*math.cos(a),LK[1]+(LK[3]+.9)*math.sin(a),.26))
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1);o_=bpy.context.object;iv=np.array([v.co for v in o_.data.vertices]);it=np.array([list(p.vertices)+[p.vertices[2]] for p in o_.data.polygons]);bpy.data.objects.remove(o_);iv*=1+R.normal(0,.10,(len(iv),1))
-trees=mesh('trees',np.concatenate([iv*(q_[2],q_[2],q_[2]*1.15)+(q_[0],q_[1],q_[2]*1.3) for q_ in TR]),np.concatenate([it+len(iv)*i for i in range(len(TR))]),LEAF)
+trees=mesh('trees',np.concatenate([iv*(q_[2],q_[2],q_[2]*.9)+(q_[0],q_[1],q_[2]*.8) for q_ in TR]),np.concatenate([it+len(iv)*i for i in range(len(TR))]),LEAF)
+pv_=[];pf_=[];kk=0     # palms: a trunk and drooping leaves
+for x,y,q_ in PM:
+    h=q_*3.6;rt=R.uniform(0,6)
+    for a in np.linspace(0,math.tau,9,endpoint=False)+rt:
+        c_,s_=math.cos(a),math.sin(a);pts=[(0,0),(.24,.09),(.46,.02),(.62,-.16)]
+        for (u0,z0),(u1,z1) in zip(pts,pts[1:]):
+            w0,w1=.055*(1-u0),.055*(1-u1);pv_+=[(x+c_*u0-s_*w0,y+s_*u0+c_*w0,h+z0),(x+c_*u0+s_*w0,y+s_*u0-c_*w0,h+z0),(x+c_*u1+s_*w1,y+s_*u1-c_*w1,h+z1),(x+c_*u1-s_*w1,y+s_*u1+c_*w1,h+z1)];pf_.append((kk,kk+1,kk+2,kk+3));kk+=4
+palms=mesh('palms',pv_,pf_,LEAF);trunks=boxes('trunks',[(x,y,0,.05,.05,q_*3.6,0) for x,y,q_ in PM],plain('bark',(.22,.14,.08),.9))
+# dunes: calm near the tower, higher far away
+gx_=np.sign(np.linspace(-1,1,320))*np.abs(np.linspace(-1,1,320))**2.2*620;DX,DY=np.meshgrid(gx_,gx_);DD=np.hypot(DX,DY);am=np.clip((DD-42)/90,0,1);am=am*am*(3-2*am)
+rdg=lambda v:1-np.abs(np.sin(v));DZ=am*(3.2*rdg(DX*.031+1.7*np.sin(DY*.017))+1.6*rdg(DY*.047+DX*.028+np.sin(DX*.03)*1.3)+.35*np.sin(DX*.21+DY*.13))
+DZ[np.hypot((DX-LK[0])/(LK[2]+4),(DY-LK[1])/(LK[3]+4))<1]=0
+dunes=mesh('dunes',np.stack([DX,DY,DZ-.004],-1).reshape(-1,3),[(i*320+j,i*320+j+1,(i+1)*320+j+1,(i+1)*320+j) for i in range(319) for j in range(319)],LAND)
 def sheet(name,size,loc,m,idx=0):
     bpy.ops.mesh.primitive_plane_add(size=size,location=loc);ob=fin(bpy.context.object,m,False,name);ob.pass_index=idx;return ob
-land=sheet('land',9000,(0,0,0),LAND,2);bpy.ops.mesh.primitive_circle_add(vertices=64,radius=1,fill_type='NGON',location=(9,-13,.02));lake=fin(bpy.context.object,WATER,False,'lake');lake.scale=(9.5,6.3,1)
+land=sheet('land',9000,(0,0,-.03),LAND,2);bpy.ops.mesh.primitive_circle_add(vertices=64,radius=1,fill_type='NGON',location=(LK[0],LK[1],.022));lake=fin(bpy.context.object,WATER,False,'lake');lake.scale=(LK[2],LK[3],1)
 pod=[cyl(6.3,.35,(0,0,.17),CONC,0,72,name='pod1'),cyl(5.7,.5,(0,0,.4),CONC,0,72,name='pod2')]
-roads=boxes('roads',[(0,i*13-59-65,.012,300,1.1,.01,0) for i in range(20)]+[(i*13-59-65,0,.012,1.1,300,.01,0) for i in range(20)],plain('road',(.05,.05,.055),.7))
+roads=boxes('roads',[(x_,0,.012,w_*1.5,600,.01,0) for x_,w_ in ROADS],plain('road',(.05,.05,.055),.7))
 plaza=cyl(9.2,.03,(0,0,.03),PAVE,0,96,name='plaza')
-CARS=[(R.integers(0,2),R.integers(4,15)*13-124.,R.uniform(-60,60),R.choice([-1,1])) for _ in range(330)]
-lamps=boxes('lamps',[(gx0+s_*.62,y_,.32,.05,.05,.05,0) for gx0 in [i*13-124 for i in range(5,15)] for s_ in(-1,1) for y_ in np.arange(-60,60,2.6)],LAMP)
-def traffic(t):boxes('cars',[(c_+d*.25,(p+d*t*1.6+60)%120-60,.03,.18,.42,.13,0) if ax else ((p+d*t*1.6+60)%120-60,c_-d*.25,.03,.42,.18,.13,0) for ax,c_,p,d in CARS],CAR);return bpy.data.objects['cars']
-OUT=[city,land,lake,roads,plaza,trees,lamps,traffic(0)]+pod
+CARS=[(ROADS[R.integers(0,2)][0],R.uniform(-60,60),R.choice([-1,1])) for _ in range(46)]
+lamps=boxes('lamps',[(x_+s_*.85,y_,.34,.06,.06,.06,0) for x_,w_ in ROADS for s_ in(-1,1) for y_ in np.arange(-70,90,3.0)]+[(8.9*math.cos(a),8.9*math.sin(a),.22,.07,.07,.07,0) for a in np.linspace(0,math.tau,48,endpoint=False)]+[(LK[0]+(LK[2]+.35)*math.cos(a),LK[1]+(LK[3]+.35)*math.sin(a),.12,.06,.06,.06,0) for a in np.linspace(0,math.tau,190,endpoint=False)],LAMP)
+def traffic(t):boxes('cars',[(c_+d*.32,(p+d*t*1.6+60)%120-60,.03,.18,.42,.13,0) for c_,p,d in CARS],CAR);return bpy.data.objects['cars']
+OUT=[palms,trunks,dunes,land,lake,roads,plaza,trees,lamps,traffic(0)]+pod
 # ---------- foundation set (earth cut open in front)
 def inY(x,y,g=0):
     for a in ANG:
@@ -287,7 +293,7 @@ vat=lathe('vat',[(1.9,0),(2.5,.25),(2.95,1.9),(3.1,1.95),(3.1,1.75),(2.65,0),(2.
 shaft=[cyl(.22,5,(0,0,2.6),STEEL,.02,32,name='sh')]+[box((2.2,.12,.5),(1.15*math.cos(a),1.15*math.sin(a),1.15),STEEL,.03,2,(.5,0,a),name=f'bl{i}') for i,a in enumerate((0,2.09,4.19))]
 pv=bpy.data.objects.new('pv',None);bpy.context.collection.objects.link(pv)
 for o_ in shaft:o_.parent=pv
-IN=90;IP=np.stack([R.uniform(-2,2,IN),R.uniform(-2,1.6,IN)],1);IT=R.uniform(-1.3,3.0,IN);IR=R.uniform(-4,4,(IN,3));IS=R.uniform(.24,.42,IN);ICES=[]
+IN=90;IP=np.stack([R.uniform(-2,2,IN),R.uniform(-2,1.6,IN)],1);IT=R.uniform(-1.3,3.0,IN);IR=R.uniform(-4,4,(IN,3));IS=R.uniform(.24,.42,IN);ICES=[];nr_=np.hypot(IP[:,0],IP[:,1])+1e-6;IP*=(np.maximum(nr_,.85)/nr_)[:,None]
 bpy.ops.mesh.primitive_cube_add(size=1);ic=bpy.context.object;bv=ic.modifiers.new('b','BEVEL');bv.width=.1;bv.segments=3;bpy.ops.object.modifier_apply(modifier='b');fin(ic,ICE);im=ic.data;bpy.data.objects.remove(ic)
 for i in range(IN):ob=bpy.data.objects.new(f'i{i}',im);bpy.context.collection.objects.link(ob);ob.pass_index=1;ICES.append(ob)
 rim=area((0,4.5,4.5),(0,0,1),(6,2),700,(.45,.7,1));key=area((-4,-5,6),(0,0,1),(3,3),420,(1,.8,.6))
@@ -367,35 +373,119 @@ def topcranes(z,t):  # tower cranes, orange screens and crew that climb with the
         if h>z:w_+=[(x_,y_,z-.35,L_,.05,.62,r_) for x_,y_,r_,L_ in ((*q_,.42) for q_ in along(inset(P,-.05),.45)) if not any(Q_ is not P and h2>z and inside(inset(Q_,-.03),x_,y_) for Q_,h2 in MOD)]
     boxes('deck',w_,ORANGE,1)
     if not CLAY:solid('core',[(circ(.95,6),99)],z-.2,z+.75,FRAME);crew('crew2',CP+(0,0,z+.13,0),1.3)
-cam=camera();DYN=['wind','pulse','pipe','pan','rebar','raft','piles','form','wet','cap','jack','T_glass','T_raw','Spire','T_slab','T_col','T_inn','T_band','T_fin','cranes','deck','crew2','crew2h','core','rigs']
+cam=camera();cam.data.clip_end=30000;DYN=['wind','pulse','pipe','pan','rebar','raft','piles','form','wet','cap','jack','T_glass','T_raw','Spire','T_slab','T_col','T_inn','T_band','T_fin','cranes','deck','crew2','crew2h','core','rigs']
+# ---------- pieces for single shots
+q=N('ghost');fr_=q.n('LayerWeight');fr_.inputs[0].default_value=.35;tr=q.n('BsdfTransparent');em_=q.n('Emission');em_.inputs[0].default_value=(.45,.75,1,1);em_.inputs[1].default_value=.9;mx_=q.n('MixShader');q.l(q.math('ADD',.07,q.math('MULTIPLY',fr_.outputs[1],.55)),mx_.inputs[0]);q.l(tr.outputs[0],mx_.inputs[1]);q.l(em_.outputs[0],mx_.inputs[2]);GHOST=q.out(mx_.outputs[0],False)
+FY=6.7;HX=(-2.7,0,2.7)
+holes=boxes('holes',[(x_,FY-.01,-5,.78,.03,5.0,0) for x_ in HX],HOLE)
+hv=[];hf=[];nh=260
+for i in range(nh+1):
+    a=i/nh*math.tau*11;z=i/nh*5;hv+=[(.05*math.cos(a),.05*math.sin(a),z),(.34*math.cos(a),.34*math.sin(a),z),(.34*math.cos(a),.34*math.sin(a),z+.05),(.05*math.cos(a),.05*math.sin(a),z+.05)]
+for i in range(nh):
+    for u in range(4):hf.append((i*4+u,i*4+(u+1)%4,i*4+4+(u+1)%4,i*4+4+u))
+auger=mesh('auger',hv,hf,STEEL);kelly=cyl(.09,9,(0,0,4.5),STEEL,0,16,name='kelly');kelly.parent=auger
+cb=[(.27*math.cos(a),.27*math.sin(a),0,.035,.035,5,0) for a in np.linspace(0,math.tau,12,endpoint=False)]
+for z in np.arange(0,5.01,.3):cb+=[(.27*math.cos(a),.27*math.sin(a),z,.03,.15,.03,a) for a in np.linspace(0,math.tau,12,endpoint=False)]
+cage=boxes('cage',cb,REBAR);rigs_=[]
+def rigat(x,y):return [(x,y+1.0,0,1.2,1.7,.3,0),(x+.15,y+1.2,.3,.8,1.0,.65,0),(x-.42,y+.5,.3,.10,.10,5.6,0),(x-.18,y+.5,.3,.10,.10,5.6,0)]+[(x-.3,y+.5,z,.3,.05,.05,0) for z in np.arange(.5,5.8,.45)]+[(x-.2,y+.25,5.7,.5,.7,.16,0)]
+rig3=boxes('rig3',rigat(HX[0],FY)+rigat(HX[1],FY),ORANGE)
+trk=boxes('trk',[(HX[2]+.1,FY+1.9,.12,.95,2.4,.2,0),(HX[2]+.1,FY+3.3,.15,.9,.7,.85,0)]+[(HX[2]+u,FY+v,0,.16,.42,.42,0) for u in(-.38,.58) for v in(1.1,1.9,3.2)],ORANGE);drum=cyl(.55,1.7,(HX[2]+.1,FY+1.8,1.0),STEEL,.2,24,(math.radians(78),0,0),name='drum');chute=box((.22,.9,.06),(HX[2],FY+.45,.62),STEEL,.01,1,(.55,0,0),name='chute')
+crewA=crew('crewA',[(HX[0]-1.2,FY+.5,0,.4),(HX[0]+.9,FY+.35,0,2),(HX[1]+.8,FY+.4,0,1),(HX[1]-1.0,FY+.6,0,.2),(HX[2]-1.0,FY+.4,0,1.4),(HX[2]+1.2,FY+.5,0,2.2)],2.6)
+S1=[holes,auger,kelly,cage,rig3,trk,drum,chute]+crewA
+def pileset(u):  # all piles going down from the ground surface
+    n=len(PL);A=np.linspace(0,math.tau,10,endpoint=False);V=[];F=[];kk=0;tips=[]
+    for i,(px,py) in enumerate(PL):
+        w_=ease((u-i/n*.72)/.28)
+        if w_<=0:continue
+        zb=-5*w_;V+=[(px+.09*math.cos(a),py+.09*math.sin(a),z) for z in(zb,0) for a in A]+[(px,py,0),(px,py,zb)]
+        for i_ in range(10):
+            j_=(i_+1)%10;F+=[(kk+i_,kk+j_,kk+10+j_,kk+10+i_),(kk+10+i_,kk+10+j_,kk+20,kk+20),(kk+j_,kk+i_,kk+21,kk+21)]
+        kk+=22
+        if w_<1:tips.append((px,py,zb-.12,.24,.24,.2,0))
+    me=mesh('piles',V,F,CONC);me.pass_index=1;me.hide_render=not V;boxes('tips',tips,PULSE,1);return me
+truck=[(3.4,-5.9,.12,1.0,2.6,.24,.5),(3.4+.62,-5.9-1.15,.2,.95,.7,.9,.5)]
+SQ=np.array([(-3,-3),(3,-3),(3,3),(-3,3)],float)
+def stream(tm,calm):
+    C=[];rr=np.random.default_rng(3)
+    for z0 in np.arange(9,60,5.2):
+        w0=3.2 if not calm else max(1.0,WL[min(8,max(0,int((z0-9)/5.6)))]*.78)
+        for y0 in(-1.5,-.5,.5,1.5):
+            ph,ph2=rr.uniform(0,44),rr.uniform(0,6.28)
+            for q_ in(0,22):
+                hd=-22+((tm*17+ph+q_)%44);xs=np.linspace(hd-11,hd,34);sd=np.sign(y0);y=sd*np.hypot(y0,(w0+.5)*np.exp(-np.clip(np.abs(xs)-1,0,99)**2/26));wk=np.clip((xs-2.5)/7,0,1)
+                if calm:y=y+wk*.55*np.sin(xs*1.3+ph2);z=z0+wk*.45*np.cos(xs*1.6+ph2)
+                else:y=y*(1-.6*wk)+wk*3.1*np.sin(xs*.62-tm*5.2);z=z0+0*xs
+                C.append(np.stack([xs,y,z],1))
+    ropes('wind2' if calm else 'wind1',C,.085 if calm else .11,WIND if calm else WINDR)
+# steel grid for one floor, used in the floor cycle
+GR=[]
+for i in np.arange(-6,6,.22):
+    for ax in(0,1):
+        rn=[v for v in np.arange(-6,6,.11) if any(h>43 and inside(inset(P,.06),*((v,i) if ax==0 else (i,v))) for P,h in MOD)]
+        if rn:
+            g=[[rn[0]]]
+            for v in rn[1:]:
+                if v-g[-1][-1]>.12:g.append([v])
+                else:g[-1].append(v)
+            for k_ in g:
+                L_=k_[-1]-k_[0]+.05;c_=(k_[0]+k_[-1])/2;GR.append((c_,i,0,L_,.028,.028,0) if ax==0 else (i,c_,0,.028,L_,.028,0))
+GR=np.array(GR);GR=GR[np.argsort(GR[:,0]+GR[:,1])]
+P8=panels(25.6,29.2);o8=np.argsort(np.round(P8[:,2]/.4)*100+P8[:,0]);P8=P8[o8];fx_=(P8[:,1]<-3.5)&(np.abs(P8[:,0])<1.2);T8=np.where(fx_,0.,0.);T8[fx_]=np.linspace(0,1,fx_.sum());T8[~fx_]=np.interp(P8[~fx_,2],P8[fx_,2],T8[fx_])
+PLT=area((6.5,-9.5,5),(1.9,-6,.5),(2,2),230,(1,.82,.6))
+STATIC=set(o_.name for o_ in bpy.data.objects)
+def lab(t,p,side=1):  # name, 3D position and side of each label, for your own titles
+    LAB.append((t,tuple(float(v) for v in p),side))
 def frame(f):
-    t=f/FPS;k=min(len(DUR)-1,int(np.searchsorted(ST,t+1e-6,side='right')-1));x=min(1,(t-ST[k])/DUR[k]);full=k in FULL
+    t=f/FPS;k=min(len(DUR)-1,int(np.searchsorted(ST,t+1e-6,side='right')-1));x=min(1,(t-ST[k])/DUR[k]);full=k in FULL;tm=x*DUR[k];LAB.clear()
     s.render.resolution_x,s.render.resolution_y=(576,1024) if full else ((576,460) if CLAY else (576,512))
-    for n in DYN:
-        o_=bpy.data.objects.get(n)
-        if o_:o_.hide_render=True
-    traffic(t);show(OUT,k not in(1,2,5));show(earth+CREW+[RIG],k in(1,2));show(ICESET,k==5);CR.hide_render=k not in(1,2);CR.scale=(1,1,1);lake.hide_render|=CLAY
-    if CLAY and k in(1,2):show(earth,True)
-    e=ease(x);cam.data.sensor_height=24
-    if k==0:                       # hook: whole tower, low camera rising
-        mood('dusk');tower();spire();a=-.5+.22*x;aim(cam,(34*math.sin(a),-34*math.cos(a),1.6+5*x),(0,0,31.5+4*x),10.6+.5*x)
-    elif k==1:
-        mood('day');piles_at(x*1.18)
-        CR.location=(-5,7.2,0);CR.rotation_euler=(0,0,-.5+.7*x);a=-.42+.3*x;aim(cam,(16*math.sin(a),-16*math.cos(a),5.4-3*x),(0,1.0,-1.1-.6*x),25+2*x)
+    for o_ in bpy.data.objects:
+        if o_.name not in STATIC or o_.name in('wet','T_glass','T_raw'):o_.hide_render=True
+    traffic(t);show(OUT,k not in(1,2,3,6));show(earth,k in(1,2,3));show(CREW+[RIG],k in(2,3));show(ICESET,k==6);show(S1,k==1);PLT.hide_render=True;CR.hide_render=k!=3
+    if CLAY:lake.hide_render=dunes.hide_render=palms.hide_render=trunks.hide_render=True
+    e=ease(x)
+    if k in(0,12):              # whole tower
+        tower();spire()
+    if k==0:
+        mood('dusk');a=-.5+.20*x;cl=Vector((34*math.sin(a),-34*math.cos(a),1.6+5*x));aim(cam,cl,(0,0,31.5+4*x),10.6+.5*x);fw=(Vector((0,0,31.5+4*x))-cl).normalized();rt=fw.cross(Vector((0,0,1))).normalized();up=rt.cross(fw);q_=np.random.default_rng(5)
+        for i in range(16):     # ice falls past the camera
+            D=q_.uniform(7,13);hx=q_.uniform(-.40,.40)*D*1.25;hx=hx if abs(hx)>.17*D else math.copysign(.22*D,hx);y0=q_.uniform(-.2,2.0);v=q_.uniform(.55,.8);yy=(y0-tm*v)*D*1.15;ob=ICES[i];ob.location=cl+fw*D+rt*hx+up*yy;ob.scale=(q_.uniform(.45,.8),)*3;ob.rotation_euler=q_.uniform(-3,3,3)*(.4+.35*tm);ob.hide_render=False
+    elif k==1:                  # how one pile is made
+        mood('day');u=ease(x/.36);v=ease((x-.32)/.34);w_=ease((x-.64)/.33)
+        auger.location=(HX[0],FY,-5*u);auger.rotation_euler=(0,0,-tm*7);cage.location=(HX[1],FY,.35-5.3*v)
+        boxes('mask',[(HX[0],FY-.03,-5,.82,.03,5*(1-u),0)],SAND);auger.hide_render=False
+        if w_>.01:o_=solid('fill',[(circ(.36,20)+np.array([HX[2],FY]),99)],-5,-5+5*w_,WET,1)
+        if 0<w_<1:ropes('pour',[[(HX[2],FY,z) for z in np.linspace(.5,-5+5*w_,8)]],.12,WET,1)
+        for o_,on in((auger,x<.36),(cage,.32<x<.68)):o_.pass_index=int(on)
+        lab('1  DRILL',(HX[0],FY-.3,-5.45),0)
+        if x>.32:lab('2  STEEL CAGE',(HX[1],FY-.3,-5.45),0)
+        if x>.64:lab('3  CONCRETE',(HX[2],FY-.3,-5.45),0)
+        aim(cam,(-1.3+2.6*x,-8.2,1.0-.6*x),(-.35+.7*x,FY,-.75),29)
     elif k==2:
-        mood('day');me=piles_at(9);me.hide_render=False;me.pass_index=0
-        rb=boxes('rebar',[r for r in RB if (r[0]+r[1])/12+.5<ease(x*2.6)*1.15],REBAR,1)
-        g=ease((x-.22)/.62)
+        mood('day');pileset(x*1.12);a=-.45+.4*x;aim(cam,(16*math.sin(a),-16*math.cos(a),5.6-3.2*x),(0,1.0,-1.3-.4*x),26+1.5*x)
+        if x>.35:lab('192 PILES',(2.2,-1.0,.0),1)
+    elif k==3:
+        mood('day');me=pileset(9);me.pass_index=0;boxes('rebar',[r_ for r_ in RB if (r_[0]+r_[1])/12+.5<ease(x*3.6)*1.15] if x<.6 else [],REBAR,1);g=ease((x-.18)/.42)
         if g>.03:poly('raft',yout(max(.12,g)),-.02,.40*min(1,.5+g*.6),WET if g<1 else CONC,1)
-        CR.location=(-5,7.2,0);CR.rotation_euler=(0,0,.2+.25*x);a=.5-.35*x;aim(cam,(13*math.sin(a),-13*math.cos(a),7.4-1.4*x),(0,.4,-.3),27)
-        # hose
-        hx=3.2*math.sin(x*9)*g;hy=2.2*math.cos(x*7)*g;ropes('pipe',[[(hx,hy,.45),(hx,hy,1.8),(hx-.6,hy+1.2,3.2),(-4.5,7,5.2)]],.13,ORANGE,0)
-    elif k==3:                     # three wings rise around the core
-        mood('day');z=1+44*ease(x*1.06);tower(0,z,True);topcranes(z,t);a=1.0-.75*e;h=17+33*e;d=17+20*e;aim(cam,(d*math.sin(a),-d*math.cos(a),h),(0,0,2+30*e),23)
-    elif k==4:                     # spiral steps break up the wind
-        mood('gold');tower(0,72,False);wind(x*DUR[4]);a=-.35+.4*x;d=50;aim(cam,(d*math.sin(a),-d*math.cos(a),44-6*x),(0,0,33),21+1.5*x)
-    elif k==5:
-        mood('night');tm=x*DUR[5];wet(tm);bpy.data.objects['wet'].hide_render=False;pv.rotation_euler=(0,0,tm*2.2)
+        CR.location=(-5,7.6,0);CR.rotation_euler=(0,0,.2+.25*x);hx=3.2*math.sin(x*14)*g;hy=2.2*math.cos(x*11)*g
+        if x<.62:ropes('pipe',[[(hx,hy,.45),(hx,hy,1.8),(hx-.6,hy+1.2,3.2),(-4.5,7.4,5.2)]],.13,ORANGE,0)
+        m_=ease((x-.55)/.40);a=.5-.15*x;A=Vector((13*math.sin(a),-13*math.cos(a),7.0));Bv=Vector((2.6,-9.0,1.25));aim(cam,A.lerp(Bv,m_),Vector((0,.4,-.3)).lerp(Vector((.05,-5.0,.16)),m_),27+3*m_)
+        if x>.6:crew('crewB',[(-.55,-4.55,.4,.3),(.2,-4.8,.4,1.2),(.75,-4.3,.4,2),(-.2,-4.0,.4,.2)],1.0)
+        if x>.80:lab('PERSON',(.2,-4.8,.62),1);lab('3.7 M THICK',(-.35,-5.32,.2),-1)
+    elif k==4:                  # Y plan from above, then the rise
+        mood('day');m_=ease((x-.36)/.60);z=2.4+46*m_;tower(0,z,True);solid('core2',[(circ(1.42,6),99)],max(0,z-.2),z+.8,ORANGE,1)
+        if m_>.05:topcranes(z,t)
+        A=Vector((0,-6,27+2*x));a=.75-.5*m_;Bv=Vector((36*math.sin(a),-36*math.cos(a),50));aim(cam,A.lerp(Bv,m_),(0,-3.0*(1-m_),1+31*m_),23)
+        if .05<x<.40:lab('CORE',(0,0,3),0);lab('WING',(0,-4.2,2.4),0);lab('WING',(3.7,2.1,2.4),0);lab('WING',(-3.7,2.1,2.4),0)
+    elif k==5:                  # plain block against stepped tower
+        mood('gold');half=x<.5;a=-.42+.16*x;d=58;aim(cam,(d*math.sin(a)+3,-d*math.cos(a),66-3*x),(3.5,0,33),22)
+        if half:
+            o_=solid('plainT',[(SQ,99)],0,62,RAW,3);o_.rotation_euler=(.05*math.sin(tm*5.2),0,0);stream(tm,False);lab('PLAIN TOWER',(0,0,63),0)
+            if x>.12:lab('WIND PUSHES IN RHYTHM',(14,0,46),0)
+        else:
+            tower(0,72,False);stream(tm,True);lab('STEPPED TOWER',(0,0,72.5),0)
+            if x>.62:lab('RHYTHM BROKEN',(14,0,46),0)
+    elif k==6:
+        mood('night');wet(tm);bpy.data.objects['wet'].hide_render=False;pv.rotation_euler=(0,0,tm*2.2)
         for i,ob in enumerate(ICES):
             u=tm-IT[i]*1.2;z=6-3.2*u-2.2*u*u;fl=1.03
             if z<fl:
@@ -403,21 +493,38 @@ def frame(f):
             else:ob.location=(*IP[i],z);sc=1
             ob.scale=(IS[i]*sc,)*3;ob.rotation_euler=IR[i]*min(u,1.6);ob.hide_render=bool(u<0)
         a=-.35+.5*x;aim(cam,(6.6*math.sin(a),-6.6*math.cos(a),4.7-.5*x),(0,0,1.25),27,2.8,(0,-1,1.1))
-    elif k==6:                     # night pumping to 606 m
-        mood('night');tower(0,60.6,False);topcranes(60.6,t);px,py=1.9,-3.4
-        L=[[(px,py-2,.6),(px,py-.2,.6),(px,py,1.2)]+[(px*(1-z/60*.72),py*(1-z/60*.72)-.45,z) for z in np.linspace(2,60.6,60)]];ropes('pipe',L,.13,STEEL,0);h=60.6*ease(x*1.1);P=np.array(L[0]);H=np.interp(np.linspace(max(1.3,h-12),max(1.6,h),24),P[2:,2],np.arange(2,len(P)))
+    elif k==7:                  # pump at the foot, then follow the concrete up
+        mood('night');tower(0,60.6,False);topcranes(60.6,t);px,py=1.9,-3.4;show([trees,palms,trunks],False);PLT.hide_render=CLAY or x>.5
+        boxes('ptruck',[(px+.1,py-3.6,.14,.62,1.7,.2,0),(px+.1,py-4.75,.16,.6,.5,.62,0),(px+.1,py-3.3,.34,.5,.9,.34,0)]+[(px+.1+u,py+v,.02,.1,.3,.3,0) for u in(-.3,.3) for v in(-3.0,-3.5,-4.7)],ORANGE,1);boxes('worklamps',[(px-1.6,py-3.0,1.4,.12,.12,.12,0),(px+1.9,py-3.2,1.4,.12,.12,.12,0)],BOK)
+        L=[[(px,py-2.8,.6),(px,py-.2,.6),(px,py,1.2)]+[(px*(1-z/60*.72),py*(1-z/60*.72)-.45,z) for z in np.linspace(2,60.6,60)]];ropes('pipe',L,.13,STEEL,0);m_=ease((x-.14)/.80);h=1.2+59.4*m_;P=np.array(L[0]);H=np.interp(np.linspace(max(1.21,h-12),max(1.5,h),24),P[2:,2],np.arange(2,len(P)))
         ropes('pulse',[[P[int(i)]*(1-i%1)+P[min(len(P)-1,int(i)+1)]*(i%1) for i in H]],.24,PULSE)
-        aim(cam,(13-3*e,-17+2*e,3+50*e),(0,0,10+46*e),19)
-    elif k==7:                     # a new floor every three days
-        mood('day');n=x*6.0;z=40+.4*(int(n)+ease((n%1)*2.2));tower(24,z,True);topcranes(z,t);a=-.95+.5*x;aim(cam,(9.5*math.sin(a),-9.5*math.cos(a),45.6+1.6*x),(0,-.6,40.2+1.5*x),25)
-    elif k==8:
-        mood('gold');tower(23,99)
-        p=PA;zz=(p[:,2]-23)/11;tt=np.clip((x*1.5-zz*.75-PR*.22)/.24,0,1);tt=tt*tt*(3-2*tt);on=tt>.001;D=(1-tt)*3.2
-        X=p[:,0]+p[:,4]*D;Y=p[:,1]+p[:,5]*D;Z=p[:,2]+(1-tt)*(PR-.3)*2.2;RT=np.arctan2(p[:,5],p[:,4])+math.pi/2+(1-tt)*(PR-.5)*5
-        boxes('pan',np.stack([X,Y,Z,p[:,3],0*X+.03,0*X+.355,RT],1)[on],PAN,1)
-        a=-.75+.35*x;aim(cam,(10.5*math.sin(a),-3.2-9*math.cos(a),25.5+2.5*x),(0,-2.7,28.6+.6*x),25)
-    elif k==9:
-        mood('gold');tower();spire(ease(x*1.12));a=-.8+.55*x;aim(cam,(10.5*math.sin(a),-10.5*math.cos(a),67+4*x),(0,0,73.6+2.6*e),19)
+        ez=ease((x-.10)/.85);aim(cam,Vector((px+4.6,py-6.6,2.3)).lerp(Vector((10,-15,55)),ez),Vector((px-.1,py-2.2,1.0)).lerp(Vector((0,0,57)),ez),24-5*ez)
+        if x<.2:lab('PUMP TRUCK',(px+.1,py-3.6,.75),1)
+        elif x>.24:lab(f'{int(round(h*10))} M' if m_<1 else '606 M',(P[-1] if m_>=1 else P[int(H[-1])]),1)
+    elif k==8:                  # one floor in three moves
+        mood('day');n3=x*3;n=min(2,int(n3));p=n3-n;i0=104+n;z=i0*.4;tower(z,z,True) if CLAY else raw(26,z+.01)
+        if CLAY:tower(0,z+.05,False)
+        dz=.4*ease((p-.80)/.18);topcranes(z+dz,t)
+        cv,cf=CO[i0];u=ease(p/.28);v_=cv.copy();zb=z+.11;v_[:,2]=zb+(v_[:,2]-cv[:,2].min())*u;flat('ncol',v_,cf,FRAME).pass_index=1
+        if p>.28:
+            g=GR.copy();g[:,2]=z+.42;boxes('ngrid',g[:max(1,int(len(g)*ease((p-.28)/.26)))],REBAR,1)
+        if p>.58:
+            sv,sf=SL[i0+1];keep=(sv[sf].mean(1)@np.array([1,1,0])) if 0 else None;w2=sv.copy();c=ease((p-.58)/.20);w2[:,2]=np.where(sv[:,2]>sv[:,2].min()+.05,sv[:,2].min()+.02+(sv[:,2]-sv[:,2].min()-.02)*c,sv[:,2]);flat('nslab',w2,sf,WET).pass_index=1
+        a=-.95+.42*x;aim(cam,(7.4*math.sin(a),-7.4*math.cos(a),45.2+1.0*x),(0,-.5,41.6+1.0*x),25)
+        LAB.append(('DAY',(n,min(2,int(p*3)),0),9))
+    elif k==9:                  # panels one by one, close
+        mood('gold');tower(25.6,34);fl=.13;tt=np.clip((x*1.02-T8*.86)/fl,0,1);tt=tt*tt*(3-2*tt);on=x*1.02>T8*.86-.0;p=P8;D=(1-tt)*1.5;rn=np.sin(p[:,2]*7+p[:,0]*13)
+        X=p[:,0]+p[:,4]*D;Y=p[:,1]+p[:,5]*D;Z=p[:,2]+.04+(1-tt)*.7;RT=np.arctan2(p[:,5],p[:,4])+math.pi/2+(1-tt)*rn*.8;boxes('pan',np.stack([X,Y,Z,p[:,3],0*X+.03,0*X+.355,RT],1)[on],PAN,1)
+        crew('crewC',[(xx,-3.55,zz+.12,.3) for xx,zz in((-.7,26.8),(.2,27.6),(.75,26.0),(-.3,28.4),(.5,28.8))],1.05);a=-.55+.45*x;aim(cam,(4.6*math.sin(a),-3.0-4.4*math.cos(a),27.0+.9*x),(0,-3.3,27.25+.45*x),25)
+    elif k==10:                 # glass climbs the whole tower
+        mood('day');z=3+69.5*ease(x*1.05);tower(z,99);a=-.9+1.0*x;d=27-4*x;aim(cam,(d*math.sin(a),-d*math.cos(a),z+5),(0,0,max(7,z-2.5)),20)
+    elif k==11:                 # x-ray of the top, spire pushed out
+        mood('gold');skin(60.0) if not CLAY else solid('T_glass',MOD,0,60,GLASS,3)
+        solid('gst',[m_ for m_ in MOD[-4:]],60,72.5,GHOST,3);u=ease((x-.30)/.62);spire(u if u<1 else 1.);zj=62+10.4*u
+        boxes('jack',[(.52*math.cos(a),.52*math.sin(a),z_,.13,.13,.5,a) for a in(0,2.09,4.19) for z_ in(zj-.5,)]+[(.52*math.cos(a),.52*math.sin(a),61.8,.06,.06,max(.05,zj-62.3),a) for a in(0,2.09,4.19)],ORANGE,1)
+        a=-.75+.5*x;aim(cam,(17*math.sin(a),-17*math.cos(a),66+5*u),(0,0,69+4.2*u),20)
+        if x<.32:lab('SPIRE HIDDEN INSIDE',(.3,0,68),1)
+        elif x>.40:lab('PUSHED UP',(.3,0,zj+6),1)
     else:
-        mood('gold','dusk',ease(x*1.3));tower();spire();y=ease(min(1,x*1.25));a=-.55+.55*y;d=22+38*y;aim(cam,(d*math.sin(a),-d*math.cos(a),72-60*y),(0,0,74-29.5*y),19-4.7*y)
+        mood('gold','dusk',ease(x*1.3));y=ease(min(1,x*1.25));a=-.55+.55*y;d=22+44*y;aim(cam,(d*math.sin(a),-d*math.cos(a),72-67*y),(0,0,74-41*y),19-5.5*y)
 if __name__=='__main__':run(frame,TOTAL,'frames/'+LOOK)

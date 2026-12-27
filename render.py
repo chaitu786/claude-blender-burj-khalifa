@@ -12,13 +12,7 @@ import tower as t
 cycles = t.s.cycles
 cycles.denoising_quality = 'BALANCED'
 if not t.CLAY:
-    cycles.samples = 8  # raise this for a cleaner, slower picture
-
-
-def full(f):
-    """The opening and the ending fill the whole 9:16 frame."""
-    return f < round(t.ST[1] * t.FPS) or f >= round(t.ST[10] * t.FPS)
-
+    cycles.samples = 7  # raise this for a cleaner, slower picture
 
 out = f'frames/{t.LOOK}'
 os.makedirs(out, exist_ok=True)
@@ -27,7 +21,7 @@ for step in (48, 8, 1):  # spread out first, so every shot can be checked early
         path = f'{out}/f{f:04d}.jpg'
         if os.path.exists(path):
             continue
-        t.s.render.resolution_percentage = 120 if t.CLAY else 188 if full(f) else 140
+        t.s.render.resolution_percentage = 150 if t.CLAY else 188
         t.frame(f)
         t.s.render.filepath = path + '.tmp.jpg'
         bpy.ops.render.render(write_still=True)
